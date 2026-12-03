@@ -1,0 +1,60 @@
+﻿name: CI-CD Continuous Testing
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  continuous-testing:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build Stage
+        run: |
+          python -m compileall library.py test_library.py
+          python library.py
+
+      - name: Static Analysis Stage
+        run: ruff check library.py test_library.py
+
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
+      - name: Test Stage and Quality Gate
+        run: |
+          python -m pytest -v \
+            --cov=library \
+            --cov-fail-under=85 \
+            --cov-report=term-missing \
+            --cov-report=html:reports/coverage \
+            --cov-report=xml:reports/coverage.xml \
+            --junitxml=reports/test-results.xml \
+            --html=reports/test-report.html \
+            --self-contained-html
+
+      - name: Upload Test Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: continuous-testing-reports
+          path: reports/
+          retention-days: 7
