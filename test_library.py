@@ -152,3 +152,8 @@ def test_borrowed_book_protection(lib):
     assert len(lib.available_books()) == 2
     assert lib.return_book(1) is True
     assert lib.remove_user(1) is True
+
+# Intentional CI failure
+@pytest.mark.regression
+def test_intentional_failure():
+    assert 1 == 2
